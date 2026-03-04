@@ -154,7 +154,7 @@ async def delete_personal(user_id: str) -> bool:
     result = await pool.execute(
         "DELETE FROM users_personal WHERE user_id = $1", user_id
     )
-    deleted = result.split()[-1] != "0"
+    deleted = int(result.split()[-1]) > 0
     if deleted:
         logger.info("Deleted personal info for user %s", user_id)
     return deleted
@@ -224,7 +224,7 @@ async def delete_financial(user_id: str) -> bool:
     result = await pool.execute(
         "DELETE FROM users_financial WHERE user_id = $1", user_id
     )
-    deleted = result.split()[-1] != "0"
+    deleted = int(result.split()[-1]) > 0
     if deleted:
         logger.info("Deleted financial info for user %s", user_id)
     return deleted
@@ -294,7 +294,7 @@ async def delete_health(user_id: str) -> bool:
     result = await pool.execute(
         "DELETE FROM users_health WHERE user_id = $1", user_id
     )
-    deleted = result.split()[-1] != "0"
+    deleted = int(result.split()[-1]) > 0
     if deleted:
         logger.info("Deleted health info for user %s", user_id)
     return deleted

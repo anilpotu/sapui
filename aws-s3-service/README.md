@@ -86,8 +86,8 @@ Both share the same VPC, ECR, and AWS messaging resources (S3, SNS, SQS), and co
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/s3/{key}` | Read any JSON file from S3 by key |
-| `PUT` | `/s3/{key}` | Merge-update a JSON file in S3, then notify via SNS |
-| `POST` | `/s3/upload` | Upload a new JSON file to S3, then notify via SNS |
+| `PUT` | `/s3/{key}` | Merge-update a JSON file in S3, then notify via SNS (SNS failure is non-fatal — S3 write succeeds regardless) |
+| `POST` | `/s3/upload` | Upload a new JSON file to S3, then notify via SNS (SNS failure is non-fatal) |
 
 ### SNS
 
@@ -138,7 +138,7 @@ Both share the same VPC, ECR, and AWS messaging resources (S3, SNS, SQS), and co
 | `GET` | `/users/{user_id}` | Fetch all stored records (personal + financial + health) for a user |
 | `POST` | `/users/sqs/send` | Fetch DB records and publish them to SQS (`data_type`: `personal`, `financial`, `health`, or `all`) |
 
-A background SQS consumer long-polls the configured queue and processes incoming messages automatically on startup.
+A background SQS consumer long-polls the configured queue and processes incoming messages automatically on startup. On error the consumer applies exponential backoff (1 s → 60 s with jitter) rather than a flat sleep.
 
 ---
 

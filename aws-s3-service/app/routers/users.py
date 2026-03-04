@@ -9,6 +9,7 @@ Endpoints cover:
 import asyncio
 import logging
 from datetime import date, datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
 
@@ -277,11 +278,13 @@ async def send_user_data_to_sqs(body: SQSSendRequest):
 # ---------------------------------------------------------------------------
 
 def _serialisable(obj):
-    """Recursively convert non-JSON-serialisable types (date, datetime) to strings."""
+    """Recursively convert non-JSON-serialisable types to JSON-safe equivalents."""
     if isinstance(obj, dict):
         return {k: _serialisable(v) for k, v in obj.items()}
     if isinstance(obj, list):
         return [_serialisable(v) for v in obj]
     if isinstance(obj, (datetime, date)):
         return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)
     return obj

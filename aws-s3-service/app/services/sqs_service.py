@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import random
 from typing import Any
 
 import boto3
@@ -65,11 +66,21 @@ def _process_message(message: dict) -> None:
         logger.info("Processed SQS message (raw): %s", body)
 
 
+_SQS_BACKOFF_BASE = 1.0   # seconds
+_SQS_BACKOFF_MAX = 60.0   # seconds
+_SQS_BACKOFF_FACTOR = 2.0
+
+
 async def poll_sqs(stop_event: asyncio.Event) -> None:
-    """Long-poll SQS in a loop until stop_event is set."""
+    """Long-poll SQS in a loop until stop_event is set.
+
+    Uses exponential backoff with full jitter on errors to avoid
+    log-flooding and unnecessary load on the SQS endpoint.
+    """
     client = _get_sqs_client()
     logger.info("SQS consumer started, polling %s", settings.sqs_queue_url)
 
+    backoff = _SQS_BACKOFF_BASE
     while not stop_event.is_set():
         try:
             response = await asyncio.to_thread(
@@ -86,8 +97,12 @@ async def poll_sqs(stop_event: asyncio.Event) -> None:
                     QueueUrl=settings.sqs_queue_url,
                     ReceiptHandle=msg["ReceiptHandle"],
                 )
+            backoff = _SQS_BACKOFF_BASE  # reset on success
+        except asyncio.CancelledError:
+            raise
         except Exception:
-            logger.exception("Error polling SQS")
-            await asyncio.sleep(5)
+            logger.exception("Error polling SQS; retrying in %.1fs", backoff)
+            await asyncio.sleep(backoff + random.uniform(0, backoff * 0.1))
+            backoff = min(backoff * _SQS_BACKOFF_FACTOR, _SQS_BACKOFF_MAX)
 
     logger.info("SQS consumer stopped")

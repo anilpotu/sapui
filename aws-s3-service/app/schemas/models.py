@@ -107,8 +107,11 @@ class HealthInfoCreate(HealthInfoBase):
     user_id: str
 
 
-class HealthInfoUpdate(HealthInfoBase):
-    pass
+class HealthInfoUpdate(BaseModel):
+    blood_type: str | None = None
+    conditions: list[str] | None = None
+    medications: list[str] | None = None
+    allergies: list[str] | None = None
 
 
 class HealthInfoRecord(HealthInfoCreate):
