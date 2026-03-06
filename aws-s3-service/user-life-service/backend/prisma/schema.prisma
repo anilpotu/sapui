@@ -1,0 +1,260 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  INVESTMENT
+}
+
+enum OAuthProvider {
+  GITHUB
+  LINKEDIN
+  X
+}
+
+model User {
+  id               String               @id @default(uuid())
+  fullName         String
+  dateOfBirth      DateTime
+  verifiedEmail    String               @unique
+  passwordHash     String
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  address          Address?
+  phones           Phone[]
+  mfaSetting       MfaSetting?
+  healthProfile    HealthProfile?
+  financialAccounts FinancialAccount[]
+  socialProfile    SocialProfile?
+  employmentEducation EmploymentEducation?
+  loginHistory     LoginHistory[]
+  privacySetting   PrivacySetting?
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  postalCode  String
+  country     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Phone {
+  id          String   @id @default(uuid())
+  userId      String
+  number      String
+  isPrimary   Boolean  @default(false)
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, number])
+}
+
+model MfaSetting {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  enabled              Boolean  @default(false)
+  method               String?
+  secretPlaceholder    String?
+  backupCodesHash      String?
+  lastUpdatedAt        DateTime @default(now())
+
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HealthProfile {
+  id                   String              @id @default(uuid())
+  userId               String              @unique
+  bloodType            String?
+  heightCm             Decimal?            @db.Decimal(5, 2)
+  weightKg             Decimal?            @db.Decimal(5, 2)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  biometricRecords     BiometricRecord[]
+  medicalHistory       MedicalHistory?
+  vaccinationRecords   VaccinationRecord[]
+  medications          Medication[]
+}
+
+model BiometricRecord {
+  id                   String        @id @default(uuid())
+  healthProfileId      String
+  heightCm             Decimal?      @db.Decimal(5, 2)
+  weightKg             Decimal?      @db.Decimal(5, 2)
+  recordedAt           DateTime      @default(now())
+
+  healthProfile        HealthProfile @relation(fields: [healthProfileId], references: [id], onDelete: Cascade)
+}
+
+model MedicalHistory {
+  id                   String             @id @default(uuid())
+  healthProfileId      String             @unique
+  notes                String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  healthProfile        HealthProfile      @relation(fields: [healthProfileId], references: [id], onDelete: Cascade)
+  allergies            Allergy[]
+  chronicConditions    ChronicCondition[]
+  surgeries            Surgery[]
+}
+
+model Allergy {
+  id                   String         @id @default(uuid())
+  medicalHistoryId     String
+  name                 String
+  severity             String?
+
+  medicalHistory       MedicalHistory @relation(fields: [medicalHistoryId], references: [id], onDelete: Cascade)
+}
+
+model ChronicCondition {
+  id                   String         @id @default(uuid())
+  medicalHistoryId     String
+  name                 String
+  diagnosedAt          DateTime?
+
+  medicalHistory       MedicalHistory @relation(fields: [medicalHistoryId], references: [id], onDelete: Cascade)
+}
+
+model Surgery {
+  id                   String         @id @default(uuid())
+  medicalHistoryId     String
+  name                 String
+  surgeryDate          DateTime?
+
+  medicalHistory       MedicalHistory @relation(fields: [medicalHistoryId], references: [id], onDelete: Cascade)
+}
+
+model VaccinationRecord {
+  id                   String        @id @default(uuid())
+  healthProfileId      String
+  vaccineName          String
+  administeredOn       DateTime
+  provider             String?
+
+  healthProfile        HealthProfile @relation(fields: [healthProfileId], references: [id], onDelete: Cascade)
+}
+
+model Medication {
+  id                   String        @id @default(uuid())
+  healthProfileId      String
+  name                 String
+  dosage               String?
+  startDate            DateTime?
+  endDate              DateTime?
+  active               Boolean       @default(true)
+
+  healthProfile        HealthProfile @relation(fields: [healthProfileId], references: [id], onDelete: Cascade)
+}
+
+model FinancialAccount {
+  id                   String         @id @default(uuid())
+  userId               String
+  bankName             String
+  accountType          AccountType
+  maskedAccountNumber  String
+  balance              Decimal        @default(0) @db.Decimal(14, 2)
+  currency             String         @default("USD")
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions         Transaction[]
+
+  @@index([userId])
+}
+
+model Transaction {
+  id                   String           @id @default(uuid())
+  financialAccountId   String
+  amount               Decimal          @db.Decimal(14, 2)
+  description          String
+  transactionDate      DateTime
+  createdAt            DateTime         @default(now())
+
+  financialAccount     FinancialAccount @relation(fields: [financialAccountId], references: [id], onDelete: Cascade)
+
+  @@index([financialAccountId, transactionDate])
+}
+
+model SocialProfile {
+  id                   String              @id @default(uuid())
+  userId               String              @unique
+  bio                  String?
+  profilePictureUrl    String?
+  interests            String[]
+  followerCount        Int                 @default(0)
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedAccounts       SocialLinkedAccount[]
+}
+
+model SocialLinkedAccount {
+  id                   String        @id @default(uuid())
+  socialProfileId      String
+  provider             OAuthProvider
+  accountHandle        String
+  oauthAccessTokenRef  String?
+  linkedAt             DateTime      @default(now())
+
+  socialProfile        SocialProfile @relation(fields: [socialProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([socialProfileId, provider])
+}
+
+model EmploymentEducation {
+  id                   String   @id @default(uuid())
+  userId               String   @unique
+  currentEmployer      String?
+  jobTitle             String?
+  highestDegree        String?
+  updatedAt            DateTime @updatedAt
+
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginHistory {
+  id                   String   @id @default(uuid())
+  userId               String
+  ipAddress            String
+  userAgent            String
+  successful           Boolean  @default(true)
+  loggedInAt           DateTime @default(now())
+
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, loggedInAt])
+}
+
+model PrivacySetting {
+  id                       String   @id @default(uuid())
+  userId                   String   @unique
+  dataSharingEnabled       Boolean  @default(false)
+  profileVisibility        String   @default("PRIVATE")
+  notifyOnNewLogin         Boolean  @default(true)
+  updatedAt                DateTime @updatedAt
+
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

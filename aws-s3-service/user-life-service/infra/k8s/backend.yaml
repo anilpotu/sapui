@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uls-backend
+  namespace: user-life-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uls-backend
+  template:
+    metadata:
+      labels:
+        app: uls-backend
+    spec:
+      containers:
+        - name: backend
+          image: user-life-service-backend:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PORT
+              value: '4000'
+            - name: DATABASE_URL
+              value: postgresql://postgres:postgres@postgres:5432/user_life_service?schema=public
+            - name: JWT_SECRET
+              value: change_me_in_secret
+            - name: JWT_EXPIRES_IN
+              value: 1d
+          ports:
+            - containerPort: 4000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uls-backend
+  namespace: user-life-service
+spec:
+  selector:
+    app: uls-backend
+  ports:
+    - port: 4000
+      targetPort: 4000
